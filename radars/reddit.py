@@ -5,14 +5,15 @@ import requests
 from common import REQUEST_TIMEOUT, USER_AGENT, get_webhook_url, score_with_gemini, send_discord_alert
 
 SUBREDDITS = [
-    "smallbusiness", "entrepreneur", "SaaS", "agency",
-    "shopify", "ecommerce", "digital_marketing",
+    "smallbusiness", "sweatystartup", "CleaningBusiness", "landscaping", "Roofing",
+    "HVAC", "Detailing", "pressurewashing", "Contractor", "PropertyManagement",
+    "restaurateur", "realtors", "Bookkeeping",
 ]
 INTENT_KEYWORDS = [
-    "looking for", "recommend", "need help", "automate", "automation",
-    "website", "landing page", "internal tool", "developer", "freelancer",
-    "agency", "frustrated with", "tired of", "manual", "workflow",
-    "scraper", "dashboard", "calculator",
+    "looking for", "recommend", "need help", "automate", "automation", "website",
+    "landing page", "frustrated with", "tired of", "manual", "workflow", "calculator",
+    "quote", "estimate", "booking", "scheduling", "crm", "spreadsheet", "excel",
+    "invoicing", "follow up", "software", "leads",
 ]
 MIN_SCORE = 8
 MAX_POST_AGE_HOURS = 24
@@ -20,12 +21,13 @@ POSTS_PER_SUBREDDIT = 20
 REQUEST_DELAY_SECONDS = 2
 
 PROMPT_CONTEXT = (
-    "Tu es un analyste de leads B2B senior (marché US). Évalue l'intention d'achat réelle "
-    "d'un fondateur ou dirigeant US ayant besoin d'un site web, outil interne, calculateur "
-    "interactif, scraping/data ou automatisation B2B. Note basse (<5) pour étudiants, "
-    "chercheurs de gratuit, auto-promo ou discussions vagues. "
-    "draft_reply : réponse anglais naturel (3-5 lignes max), ton pair-à-pair direct "
-    "(80% conseil concret, 20% ouverture légère non commerciale). "
+    "Tu es un analyste de leads B2B senior (marché US). Cible UNIQUEMENT des dirigeants "
+    "de PME locales / métiers de terrain US peu tech (zéro compétence IT) avec un vrai "
+    "problème concret résolvable par du digital : devis/calculateurs, site qui convertit, "
+    "suivi clients/CRM, prise de RDV, facturation, tableurs Excel/tâches manuelles. "
+    "Note < 4 pour les questions purement matériel/métier physique, les profils tech/DIY, "
+    "étudiants, gratuit ou auto-promo. draft_reply : anglais simple sans jargon IT (3-5 lignes), "
+    "ton humain pair-à-pair (80% conseil concret, 20% ouverture légère). "
     "Interdit : 'Great question!', 'I'd love to help', 'Game-changer'."
 )
 
@@ -33,10 +35,7 @@ PROMPT_CONTEXT = (
 def _fetch_posts(sub: str) -> list[dict]:
     url = f"https://www.reddit.com/r/{sub}/new.json"
     try:
-        resp = requests.get(
-            url, headers={"User-Agent": USER_AGENT},
-            params={"limit": POSTS_PER_SUBREDDIT}, timeout=REQUEST_TIMEOUT,
-        )
+        resp = requests.get(url, headers={"User-Agent": USER_AGENT}, params={"limit": POSTS_PER_SUBREDDIT}, timeout=REQUEST_TIMEOUT)
         if resp.status_code == 429:
             print(f"[WARN] r/{sub}: rate limit HTTP 429.")
             return []
