@@ -1,12 +1,15 @@
-name: Reddit Leads Radar
+name: B2B Leads Multi-Radar
 
 on:
   schedule:
     - cron: "0 * * * *"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 concurrency:
-  group: reddit-leads-radar
+  group: b2b-leads-multi-radar
   cancel-in-progress: false
 
 jobs:
@@ -24,24 +27,26 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Restore seen_ids.txt cache
-        uses: actions/cache/restore@v5
-        with:
-          path: seen_ids.txt
-          key: seen-ids-${{ github.run_id }}
-          restore-keys: |
-            seen-ids-
-
-      - name: Run radar
+      - name: Run multi-radar
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL: ${{ secrets.GEMINI_MODEL }}
           DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
-        run: python radar.py
+          DISCORD_WEBHOOK_REDDIT: ${{ secrets.DISCORD_WEBHOOK_REDDIT }}
+          DISCORD_WEBHOOK_FUNDING: ${{ secrets.DISCORD_WEBHOOK_FUNDING }}
+          DISCORD_WEBHOOK_HN: ${{ secrets.DISCORD_WEBHOOK_HN }}
+          DISCORD_WEBHOOK_JOBS: ${{ secrets.DISCORD_WEBHOOK_JOBS }}
+        run: python run.py
 
-      - name: Save seen_ids.txt cache
+      - name: Commit updated seen_ids.txt
         if: always()
-        uses: actions/cache/save@v5
-        with:
-          path: seen_ids.txt
-          key: seen-ids-${{ github.run_id }}
+        run: |
+          if [ -f seen_ids.txt ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add seen_ids.txt
+            if ! git diff --cached --quiet; then
+              git commit -m "chore: update seen_ids.txt"
+              git push
+            fi
+          fi

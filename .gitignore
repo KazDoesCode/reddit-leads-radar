@@ -1,5 +1,4 @@
 .env
-seen_ids.txt
 __pycache__/
 *.pyc
 .qodo/
