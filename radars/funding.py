@@ -11,13 +11,16 @@ ITEMS_PER_FEED = 20
 MIN_SCORE = 8
 
 PROMPT_CONTEXT = (
-    "Tu es un analyste de leads B2B senior (marché US). Donne une note élevée (8-10) "
-    "UNIQUEMENT aux startups US Pre-Seed ou Seed (entre 500k$ et 10M$) dans le SaaS, B2B, "
-    "e-commerce ou services tech pouvant avoir besoin d'outils internes, landing pages "
-    "rapides, calculateurs interactifs ou automatisations. Donne une note basse (<5) pour "
-    "biotech/pharma, hardware lourd, Series C+ ou entreprises hors US. "
+    "Tu es un analyste de leads B2B senior (marché US). "
+    "Note < 4 (rejet automatique) pour tout ce qui est DeepTech, DevTools, cybersécurité, "
+    "infra cloud, IA lourde, biotech/pharma, hardware lourd, Series B+ ou hors US. "
+    "Note 8-10 UNIQUEMENT pour les levées US modestes (500k$ à 3M$, Pre-Seed/Seed) dans "
+    "des secteurs non-tech ou orientés produit/marketing (e-commerce, services, immobilier, "
+    "SaaS très early-stage). "
     "draft_reply : court cold email (3-4 lignes) en anglais naturel adressé au fondateur "
-    "(félicitations sobres + proposition d'un micro-prototype ou coup de main rapide, zéro cliché IA)."
+    "(félicitations sobres, zéro cliché IA). BANNIS totalement l'angle dev ou outils internes : "
+    "oriente le message uniquement sur un livrable périphérique sans concurrence avec leurs "
+    "ingénieurs (vidéo démo/lancement, audit QA + onboarding, ou mini-outil marketing pour leur site)."
 )
 
 
