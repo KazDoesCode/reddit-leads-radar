@@ -7,13 +7,14 @@ from common import REQUEST_TIMEOUT, USER_AGENT, get_webhook_url, score_with_gemi
 SUBREDDITS = [
     "smallbusiness", "sweatystartup", "CleaningBusiness", "landscaping", "Roofing",
     "HVAC", "Detailing", "pressurewashing", "Contractor", "PropertyManagement",
-    "restaurateur", "realtors", "Bookkeeping",
+    "restaurateur", "realtors", "Bookkeeping", "squarespace", "Wix", "GoogleSheets", "excel",
 ]
 INTENT_KEYWORDS = [
-    "looking for", "recommend", "need help", "automate", "automation", "website",
-    "landing page", "frustrated with", "tired of", "manual", "workflow", "calculator",
-    "quote", "estimate", "booking", "scheduling", "crm", "spreadsheet", "excel",
-    "invoicing", "follow up", "software", "leads",
+    "website", "wix", "squarespace", "godaddy", "web guy", "web developer",
+    "quote", "estimator", "calculator", "booking", "scheduling", "spreadsheet",
+    "excel", "manually", "copy paste", "copying", "track", "tracking", "invoices",
+    "leads", "crm", "too expensive", "paying too much", "form", "google reviews",
+    "automate", "software",
 ]
 MIN_SCORE = 8
 MAX_POST_AGE_HOURS = 24
@@ -21,14 +22,16 @@ POSTS_PER_SUBREDDIT = 20
 REQUEST_DELAY_SECONDS = 2
 
 PROMPT_CONTEXT = (
-    "Tu es un analyste de leads B2B senior (marché US). Cible UNIQUEMENT des dirigeants "
-    "de PME locales / métiers de terrain US peu tech (zéro compétence IT) avec un vrai "
-    "problème concret résolvable par du digital : devis/calculateurs, site qui convertit, "
-    "suivi clients/CRM, prise de RDV, facturation, tableurs Excel/tâches manuelles. "
-    "Note < 4 pour les questions purement matériel/métier physique, les profils tech/DIY, "
-    "étudiants, gratuit ou auto-promo. draft_reply : anglais simple sans jargon IT (3-5 lignes), "
-    "ton humain pair-à-pair (80% conseil concret, 20% ouverture légère). "
-    "Interdit : 'Great question!', 'I'd love to help', 'Game-changer'."
+    "Tu es un analyste de leads B2B senior (marché US). Note 8 à 10 UNIQUEMENT si l'auteur est "
+    "clairement propriétaire ou gérant d'une petite entreprise réelle (services locaux, artisanat, "
+    "commerce, immobilier, cabinet, etc.) exprimant une frustration concrète et facile à résoudre : "
+    "besoin d'un site simple, refonte d'un site moche/lent, ajout d'un calculateur de devis ou "
+    "formulaire de réservation, remplacement d'un fichier Excel pénible, ou suppression de tâches "
+    "manuelles de copier-coller. Note < 4 (rejet) si c'est un développeur, startup tech/SaaS, "
+    "agence marketing, étudiant (devoirs Excel), chercheur de 100% gratuit sans budget ou auto-promo. "
+    "draft_reply : anglais ultra simple, chaleureux et ZÉRO jargon technique (interdiction de parler "
+    "d'API, React, IA ou stack technique). Donne une piste claire en 2 phrases + propose de lui "
+    "monter une démo rapide gratuitement pour qu'il voie le rendu (zéro cliché IA)."
 )
 
 
@@ -60,19 +63,16 @@ def run(seen_ids: list[str]) -> dict:
             if key == "reddit:" or key in seen_ids:
                 continue
             stats["scanned"] += 1
-            title = (post.get("title") or "").strip()
-            body = (post.get("selftext") or "").strip()[:1500]
-            haystack = f"{title} {body}".lower()
-            if (now - float(post.get("created_utc", 0))) > max_age or not any(k in haystack for k in INTENT_KEYWORDS):
+            title, body = (post.get("title") or "").strip(), (post.get("selftext") or "").strip()[:1500]
+            if (now - float(post.get("created_utc", 0))) > max_age or not any(k in f"{title} {body}".lower() for k in INTENT_KEYWORDS):
                 seen_ids.append(key)
                 continue
             stats["prefiltered"] += 1
             res = score_with_gemini(PROMPT_CONTEXT, f"Subreddit: r/{sub}\nTitle: {title}\nBody:\n{body}")
             if not res:
                 continue
-            if res["score"] >= MIN_SCORE:
-                link = f"https://www.reddit.com{post.get('permalink', '')}"
-                if send_discord_alert(webhook, title, link, f"r/{sub}", res["score"], res["reason"], res["draft_reply"]):
-                    stats["alerts"] += 1
+            link = f"https://www.reddit.com{post.get('permalink', '')}"
+            if res["score"] >= MIN_SCORE and send_discord_alert(webhook, title, link, f"r/{sub}", res["score"], res["reason"], res["draft_reply"]):
+                stats["alerts"] += 1
             seen_ids.append(key)
     return stats

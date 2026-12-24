@@ -11,7 +11,7 @@ from radars import funding, hn, jobs, reddit
 # =============================================================================
 # CONFIGURATION : retire un nom de la liste pour désactiver un radar
 # =============================================================================
-ENABLED_RADARS = ["reddit", "funding", "hn", "jobs"]
+ENABLED_RADARS = ["reddit"]
 
 RADARS = {
     "reddit": reddit.run,
